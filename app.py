@@ -1,28 +1,27 @@
-#!/usr/bin/env python3
-import os
-
 import aws_cdk as cdk
 
-from holo_aws_ia_c.holo_aws_ia_c_stack import HoloAwsIaCStack
-
+from holo_iac.compute_stack import HoloComputeStack
+from holo_iac.iam_stack import HoloIamStack
+from holo_iac.network_stack import HoloNetworkStack
 
 app = cdk.App()
-HoloAwsIaCStack(app, "HoloAwsIaCStack",
-    # If you don't specify 'env', this stack will be environment-agnostic.
-    # Account/Region-dependent features and context lookups will not work,
-    # but a single synthesized template can be deployed anywhere.
+network_stack = HoloNetworkStack(
+    app,
+    "HoloNetworkStack",
+)
 
-    # Uncomment the next line to specialize this stack for the AWS Account
-    # and Region that are implied by the current CLI configuration.
+iam_stack = HoloIamStack(app, "HoloIamStack")
 
-    #env=cdk.Environment(account=os.getenv('CDK_DEFAULT_ACCOUNT'), region=os.getenv('CDK_DEFAULT_REGION')),
+# 这里用 iam_stack.ec2_role.role_arn 作为参数
+compute_stack = HoloComputeStack(
+    app,
+    "HoloComputeStack",
+    network_stack=network_stack,
+    iam_role_arn=iam_stack.ec2_role.role_arn,
+)
 
-    # Uncomment the next line if you know exactly what Account and Region you
-    # want to deploy the stack to. */
-
-    #env=cdk.Environment(account='123456789012', region='us-east-1'),
-
-    # For more information, see https://docs.aws.amazon.com/cdk/latest/guide/environments.html
-    )
+# 显式声明依赖
+compute_stack.add_dependency(network_stack)
+compute_stack.add_dependency(iam_stack)
 
 app.synth()
